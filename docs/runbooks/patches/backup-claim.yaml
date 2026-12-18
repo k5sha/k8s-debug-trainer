@@ -1,0 +1,9 @@
+spec:
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: db-backups

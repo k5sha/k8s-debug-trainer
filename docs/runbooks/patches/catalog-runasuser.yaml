@@ -1,0 +1,7 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: catalog
+          securityContext:
+            runAsUser: 1000

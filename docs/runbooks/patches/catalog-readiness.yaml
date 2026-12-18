@@ -1,0 +1,9 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: catalog
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080

@@ -1,0 +1,48 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: catalog-db-backup
+  namespace: retail
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dump
+              image: mysql:8.0
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  TS=$(date +%Y%m%d-%H%M%S)
+                  mysqldump -h "$DB_HOST" -u "$DB_USER" -p"$DB_PASSWORD" --no-tablespaces "$DB_NAME" > /backups/catalog-$TS.sql
+                  echo "backup OK: catalog-$TS.sql"
+                  ls -la /backups
+              env:
+                - name: DB_HOST
+                  value: catalog-mysql
+                - name: DB_NAME
+                  value: catalog
+                - name: DB_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: catalog-db
+                      key: RETAIL_CATALOG_PERSISTENCE_USER
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: catalog-db
+                      key: RETAIL_CATALOG_PERSISTENCE_PASSWORD
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: db-backups

@@ -1,0 +1,39 @@
+env:
+  - name: ES_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: lab-es-elastic-user
+        key: elastic
+
+config:
+  inputs: |
+    [INPUT]
+        Name              tail
+        Path              /var/log/containers/*.log
+        multiline.parser  docker, cri
+        Tag               kube.*
+        Mem_Buf_Limit     16MB
+        Skip_Long_Lines   On
+
+  filters: |
+    [FILTER]
+        Name                kubernetes
+        Match               kube.*
+        Merge_Log           Off
+        Labels              Off
+        Annotations         Off
+        K8S-Logging.Parser  On
+
+  outputs: |
+    [OUTPUT]
+        Name                es
+        Match               kube.*
+        Host                lab-es-http
+        Port                9200
+        HTTP_User           elastic
+        HTTP_Passwd         ${ES_PASSWORD}
+        tls                 On
+        tls.verify          Off
+        Logstash_Format     On
+        Logstash_Prefix     k8s
+        Suppress_Type_Name  On

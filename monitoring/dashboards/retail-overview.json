@@ -1,0 +1,85 @@
+{
+  "uid": "retail-overview",
+  "title": "Retail store overview",
+  "tags": ["retail", "troubleshooting"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-30m", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Pods not Ready",
+      "gridPos": { "h": 5, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(kube_pod_status_ready{namespace=\"retail\", condition=\"false\"})" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 2, "type": "stat", "title": "Container restarts (5m)",
+      "gridPos": { "h": 5, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"retail\"}[5m]))" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 3, "type": "stat", "title": "Unavailable replicas",
+      "gridPos": { "h": 5, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(kube_deployment_status_replicas_unavailable{namespace=\"retail\"})" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 4, "type": "stat", "title": "Failed backup jobs",
+      "gridPos": { "h": 5, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "sum(kube_job_status_failed{namespace=\"retail\"})" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    },
+    {
+      "id": 5, "type": "timeseries", "title": "Restarts per pod",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=\"retail\"}[5m]))" }]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Ready endpoints per service",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{endpoint}}", "expr": "sum by (endpoint) (kube_endpoint_address_available{namespace=\"retail\"})" }]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "CPU per pod (cores)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"retail\", container!=\"\"}[5m]))" }]
+    },
+    {
+      "id": 8, "type": "timeseries", "title": "Memory per pod (bytes)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 13 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"retail\", container!=\"\"})" }]
+    },
+    {
+      "id": 9, "type": "timeseries", "title": "HTTP 5xx per pod (Java services, if exposed)",
+      "description": "Needs http_server_requests_seconds_count on /metrics of ui/carts/orders. Empty means the metric is not scraped.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}}", "expr": "sum by (pod) (rate(http_server_requests_seconds_count{namespace=\"retail\", status=~\"5..\"}[5m]))" }]
+    },
+    {
+      "id": 11, "type": "timeseries", "title": "Containers waiting by reason (ImagePullBackOff, CrashLoopBackOff, ...)",
+      "description": "Shows WHY a container cannot start. Empty means no waiting containers.",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 29 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "legendFormat": "{{pod}} {{reason}}", "expr": "sum by (pod, reason) (kube_pod_container_status_waiting_reason{namespace=\"retail\"})" }]
+    },
+    {
+      "id": 10, "type": "stat", "title": "Minutes since last successful backup",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 21 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "(time() - max(kube_cronjob_status_last_successful_time{namespace=\"retail\"})) / 60" }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] } }
+    }
+  ]
+}
