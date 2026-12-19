@@ -3,7 +3,7 @@ apiVersion: kind.x-k8s.io/v1alpha4
 name: retail-lab
 networking:
   disableDefaultCNI: true
-  podSubnet: 192.168.0.0/16
+  podSubnet: 10.244.0.0/16
 nodes:
   - role: control-plane
     kubeadmConfigPatches:

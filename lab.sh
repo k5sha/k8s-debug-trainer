@@ -5,6 +5,7 @@ set -eo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLUSTER_NAME="retail-lab"
 CALICO_VERSION="v3.28.2"
+POD_SUBNET="10.244.0.0/16"
 INGRESS_URL="https://raw.githubusercontent.com/kubernetes/ingress-nginx/main/deploy/static/provider/kind/deploy.yaml"
 CALICO_URL="https://raw.githubusercontent.com/projectcalico/calico/${CALICO_VERSION}/manifests/calico.yaml"
 METRICS_SERVER_URL="https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml"
@@ -75,8 +76,36 @@ cluster() {
     fi
 
     step "Calico (CNI with NetworkPolicy support)"
-    kubectl apply -f "$CALICO_URL"
+    local calico_manifest="/tmp/calico-${CALICO_VERSION}.yaml"
+    curl -fsSL "$CALICO_URL" | awk -v cidr="$POD_SUBNET" '
+        BEGIN { patched = 0; prev_cidr = 0 }
+        prev_cidr && $0 ~ /^[[:space:]]*#[[:space:]]*value:[[:space:]]*"192\.168\.0\.0\/16"[[:space:]]*$/ {
+            print indent "  value: \"" cidr "\""
+            prev_cidr = 0
+            patched++
+            next
+        }
+        { prev_cidr = 0 }
+        $0 ~ /^[[:space:]]*#[[:space:]]*- name: CALICO_IPV4POOL_CIDR[[:space:]]*$/ {
+            match($0, /^[[:space:]]*/)
+            indent = substr($0, RSTART, RLENGTH)
+            print indent "- name: CALICO_IPV4POOL_CIDR"
+            prev_cidr = 1
+            next
+        }
+        { print }
+        END {
+            if (patched != 1) {
+                print "Error: expected 1 CALICO_IPV4POOL_CIDR block, patched " patched > "/dev/stderr"
+                exit 1
+            }
+        }
+    ' > "$calico_manifest"
+    grep -n -A1 'CALICO_IPV4POOL_CIDR' "$calico_manifest"
+    kubectl apply -f "$calico_manifest"
     kubectl wait --for=condition=Ready nodes --all --timeout=300s
+    kubectl rollout status daemonset/calico-node -n kube-system --timeout=300s
+    kubectl rollout status deployment/calico-kube-controllers -n kube-system --timeout=300s
 
     step "ingress-nginx"
     kubectl apply -f "$INGRESS_URL"
