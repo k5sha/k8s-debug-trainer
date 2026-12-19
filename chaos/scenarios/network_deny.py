@@ -1,6 +1,9 @@
+import time
+
 from base import NS, Scenario, kubectl
 
 POLICY_NAME = "chaos-deny-catalog"
+CLIENTS_TO_RESTART = ("deployment/ui", "deployment/checkout")
 
 POLICY = f"""
 apiVersion: networking.k8s.io/v1
@@ -27,6 +30,10 @@ class NetworkDeny(Scenario):
 
     def inject(self):
         kubectl("apply", "-f", "-", input_text=POLICY)
+        time.sleep(2)
+        kubectl("rollout", "restart", *CLIENTS_TO_RESTART, "-n", NS)
+        for deploy in CLIENTS_TO_RESTART:
+            kubectl("rollout", "status", deploy, "-n", NS, "--timeout=120s")
         return {}
 
     def revert(self, snapshot):
