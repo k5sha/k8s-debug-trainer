@@ -91,7 +91,7 @@ Kibana uses HTTPS with a self-signed certificate — accept the browser warning.
 kubectl get secret -n logging lab-es-elastic-user -o go-template="{{.data.elastic | base64decode}}"
 ```
 
-`grafana` and `kibana` keep a port-forward in the foreground, so run them in separate terminal windows.
+`grafana` and `kibana` keep a port-forward in the foreground, so run them in separate terminal windows. 
 
 ## 🎮 How to play
 
